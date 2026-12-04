@@ -96,3 +96,9 @@ The Ember app is found at the project root or one directory down (`frontend/` fi
 | `scripts/run-tests.sh` | Partition runner, run in the app directory (in the image or on the host). |
 | `docker/Dockerfile` | Build image; the runner script arrives as a base64 build arg (and again on stdin for `docker run`, so script changes need no rebuild). `Dockerfile.dockerignore` keeps `node_modules` and build output out of the context. |
 | `.cache/` | Recent projects, test totals, last builds, container coverage reports (git-ignored). |
+
+## License
+
+Copyright (C) 2026 Guilmour Rossi
+
+versionrunner is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE) for the full text.

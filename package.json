@@ -25,6 +25,7 @@
     "tailwindcss": "^4.3.5"
   },
   "author": "Guilmour Rossi",
+  "license": "GPL-3.0-or-later",
   "build": {
     "appId": "com.guilst.versionrunner",
     "productName": "versionrunner",
