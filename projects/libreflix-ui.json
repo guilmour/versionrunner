@@ -1,0 +1,9 @@
+{
+  "appDir": "frontend",
+  "jobs": 4,
+  "split": 16,
+  "container": {
+    "baseImage": "node:20-alpine",
+    "setup": "rm -rf coverage && mkdir -p coverage && cp -rf .test.ember-cli .ember-cli"
+  }
+}

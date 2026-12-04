@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>versionrunner</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body class="h-full bg-canvas font-sans text-sm text-ink antialiased">
+    <div class="flex h-screen flex-col">
+      <header class="flex items-center gap-6 border-b border-line bg-surface px-6 py-2.5">
+        <div class="flex items-baseline gap-2 text-[17px]">
+          <span class="font-semibold">versionrunner</span>
+          <span class="text-muted">›</span>
+          <span class="font-mono text-sm" id="topbar-target"></span>
+        </div>
+
+        <div class="flex max-w-[720px] min-w-60 flex-1 items-center gap-2">
+          <div class="relative flex-1">
+            <input
+              id="filter-field"
+              class="input peer pr-8"
+              type="text"
+              aria-label="Test filter"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Run only matching tests, e.g. Integration | Component | my-component: it renders"
+            />
+            <button type="button" class="input-clear" data-clear="filter-field" aria-label="Clear test filter">×</button>
+          </div>
+          <span class="info-tip" data-placement="bottom">
+            <button type="button" class="info-tip__icon" aria-label="About test filter">i</button>
+            <span class="tip" popover="manual" role="tooltip">
+              QUnit filter: runs only the tests whose <code>&lt;module&gt;: &lt;test name&gt;</code> contains this text (case-insensitive). Paste a full name to run one test, or part of it (e.g. the module) for a group. They run as one partition, without coverage. Empty runs the whole suite. Tip: hover a failed test in the output and press <strong>Filter</strong>.
+            </span>
+          </span>
+        </div>
+
+        <div class="ml-auto flex items-center gap-3">
+          <span
+            id="status-spinner"
+            class="is-hidden size-4 animate-spin rounded-full border-2 border-accent border-r-transparent"
+            aria-hidden="true"
+          ></span>
+          <span id="status-flag" class="flag" data-color="gray" role="status">Idle</span>
+          <div class="flex min-w-[72px] flex-col items-end leading-[1.1]" title="Elapsed time">
+            <span class="text-[11px] tracking-[0.04em] text-muted uppercase">Elapsed</span>
+            <span id="elapsed" class="font-mono text-lg tabular-nums">00:00</span>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" id="build-btn" class="btn btn-secondary">Build</button>
+          <button type="button" id="test-btn" class="btn btn-secondary">Run</button>
+          <button type="button" id="run-btn" class="btn btn-primary">Build + Run</button>
+          <button type="button" id="stop-btn" class="btn btn-danger" disabled>Stop</button>
+        </div>
+      </header>
+
+      <main class="grid min-h-0 flex-1 grid-cols-[360px_minmax(0,1fr)]">
+        <aside class="min-h-0 divide-y divide-line overflow-auto border-r border-line bg-surface px-6 py-5">
+          <section class="pb-5">
+            <h2 class="mb-1 text-[15px] font-semibold">Parameters</h2>
+            <p class="mb-4 text-xs leading-snug text-muted">Leave a field empty to use the project default.</p>
+            <p id="filter-hint" class="is-hidden mb-4 rounded-md bg-accent/8 px-2.5 py-2 text-xs">
+              Test filter set: the matching tests run as one partition, without coverage. Partitions, parallel jobs and coverage don't apply.
+            </p>
+
+            <div class="mb-4">
+              <div class="mb-1.5 flex items-center gap-1.5">
+                <label class="text-[13px] font-semibold" for="project-field">Project</label>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About project">i</button>
+                  <span class="tip" popover="manual" role="tooltip">
+                    Root of the repository. The Ember app is found there or one directory down (e.g. <code>frontend/</code>). Settings: <code>versionrunner/projects/&lt;name&gt;.json</code> or <code>versionrunner.json</code> in the project. Press Enter to switch.
+                  </span>
+                </span>
+              </div>
+              <input
+                id="project-field"
+                class="input"
+                type="text"
+                list="project-options"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="~/path/to/project"
+              />
+              <datalist id="project-options"></datalist>
+              <p id="project-hint" class="mt-1.5 text-xs leading-snug text-muted"></p>
+            </div>
+
+            <div class="mb-4">
+              <div class="mb-1.5 flex items-center gap-1.5">
+                <span class="text-[13px] font-semibold">Run in</span>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About run modes">i</button>
+                  <span class="tip" popover="manual" role="tooltip">
+                    <strong>Docker</strong>: builds a test image from the app, headless Chromium, like CI. <strong>Local</strong>: runs the same partitions on this Mac with your browser, no image build.
+                  </span>
+                </span>
+              </div>
+              <div class="flex gap-1.5" role="group" aria-label="Run in">
+                <button type="button" id="mode-container-btn" class="btn btn-sm btn-primary">Docker (CI)</button>
+                <button type="button" id="mode-local-btn" class="btn btn-sm btn-secondary">Local</button>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <div class="mb-1.5 flex items-center gap-1.5">
+                <label class="text-[13px] font-semibold" for="seed-field">Seed</label>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About seed">i</button>
+                  <span class="tip" popover="manual" role="tooltip">Ember Exam random seed. Reuse a CI seed to reproduce its test order.</span>
+                </span>
+              </div>
+              <div class="relative">
+                <input id="seed-field" class="input peer pr-8" type="text" inputmode="numeric" autocomplete="off" placeholder="Random" />
+                <button type="button" class="input-clear" data-clear="seed-field" aria-label="Clear seed">×</button>
+              </div>
+            </div>
+
+            <div class="mb-4" id="jobs-row">
+              <div class="mb-1.5 flex items-center gap-1.5">
+                <label class="text-[13px] font-semibold" for="jobs-field">Parallel jobs</label>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About parallel jobs">i</button>
+                  <span class="tip" popover="manual" role="tooltip">How many partitions run at the same time. Empty uses the project default.</span>
+                </span>
+              </div>
+              <div class="relative">
+                <input id="jobs-field" class="input peer pr-8" type="text" inputmode="numeric" autocomplete="off" placeholder="Default" />
+                <button type="button" class="input-clear" data-clear="jobs-field" aria-label="Clear parallel jobs">×</button>
+              </div>
+            </div>
+
+            <div class="mb-4" id="split-row">
+              <div class="mb-1.5 flex items-center gap-1.5">
+                <label class="text-[13px] font-semibold" for="split-field">Partitions</label>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About partitions">i</button>
+                  <span class="tip" popover="manual" role="tooltip">
+                    How many ways the suite is split. A CI seed reproduces the same partitions only with the split CI uses (the project default), since the split decides which tests land where.
+                  </span>
+                </span>
+              </div>
+              <div class="relative">
+                <input id="split-field" class="input peer pr-8" type="text" inputmode="numeric" autocomplete="off" placeholder="Default" />
+                <button type="button" class="input-clear" data-clear="split-field" aria-label="Clear partitions">×</button>
+              </div>
+              <p id="split-hint" class="is-hidden mt-1.5 text-xs leading-snug text-muted"></p>
+            </div>
+
+            <div class="mb-4" id="partitions-row">
+              <div class="mb-2 flex items-baseline justify-between">
+                <span class="text-[13px] font-semibold">Run partitions</span>
+                <span id="partition-summary" class="text-xs text-muted">All 16</span>
+              </div>
+              <div id="partition-checkboxes" class="grid grid-cols-4 gap-x-1 gap-y-1.5"></div>
+              <div class="mt-1.5 flex gap-1">
+                <button type="button" id="select-all-btn" class="btn btn-sm btn-tertiary">Select all</button>
+                <button type="button" id="select-none-btn" class="btn btn-sm btn-tertiary">Clear</button>
+              </div>
+            </div>
+
+            <div class="mb-4" id="ref-row">
+              <div class="mb-1.5 flex items-center gap-1.5">
+                <label class="text-[13px] font-semibold" for="ref-field">Git ref</label>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About git ref">i</button>
+                  <span class="tip" popover="manual" role="tooltip">
+                    Build from <code>git archive &lt;ref&gt;</code> instead of your working tree. Uncommitted changes are left out.
+                  </span>
+                </span>
+              </div>
+              <div class="relative">
+                <input
+                  id="ref-field"
+                  class="input peer pr-8"
+                  type="text"
+                  list="ref-options"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Working tree"
+                />
+                <button type="button" class="input-clear" data-clear="ref-field" aria-label="Clear git ref">×</button>
+              </div>
+              <datalist id="ref-options"></datalist>
+            </div>
+
+            <div class="is-hidden mb-4" id="host-build-field">
+              <label class="flex items-center gap-2 text-[13px] font-semibold">
+                <input type="checkbox" role="switch" id="host-build-switch" class="switch" />
+                <span>Build on this Mac</span>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About building on this Mac">i</button>
+                  <span class="tip" popover="manual" role="tooltip">
+                    On: the app is built here, faster and without Docker VM memory, in a copy of it with its own <code>npm ci</code> (<code>.cache/workspaces/</code>), then copied into the container to run the tests there. Your working tree is left alone. Differences from CI: this Mac's Node version (warned when the major differs) and its case-insensitive file system (an import with the wrong case passes here, fails in CI). Off: built inside Docker, like CI.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div class="is-hidden mb-4" id="platform-field">
+              <label class="flex items-center gap-2 text-[13px] font-semibold">
+                <input type="checkbox" role="switch" id="amd64-switch" class="switch" />
+                <span>Run as amd64</span>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About amd64">i</button>
+                  <span class="tip" popover="manual" role="tooltip">
+                    Off: native arm64, fast. On: CI's architecture, emulated under Rosetta, where the Alpine Chromium miscomputes floating point (<code>0.5 + 0.25 === 0</code>), so failures involving decimals are not real.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div class="is-hidden mb-4" id="coverage-row">
+              <label class="flex items-center gap-2 text-[13px] font-semibold">
+                <input type="checkbox" role="switch" id="coverage-switch" class="switch" />
+                <span>Coverage</span>
+                <span class="info-tip" data-placement="right">
+                  <button type="button" class="info-tip__icon" aria-label="About coverage">i</button>
+                  <span class="tip" popover="manual" role="tooltip">
+                    Instruments the build and merges a report (Open coverage report, below). Slower. Defaults: on for Docker, like CI; off for Local. Decided when building: Run uses the coverage of the build it runs on.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section class="py-5">
+            <div class="mb-1.5 flex items-center gap-1.5">
+              <h2 class="text-[15px] font-semibold">Build</h2>
+              <span class="info-tip" data-placement="right">
+                <button type="button" class="info-tip__icon" aria-label="About builds">i</button>
+                <span class="tip" popover="manual" role="tooltip">
+                  <strong>Build</strong> only builds the app (Docker: the project image; Local: <code>tmp/versionrunner-dist</code>). <strong>Run</strong> only runs the tests, on that build: code changed since isn't in it, and coverage is whatever the build was made with. <strong>Build + Run</strong> does both.
+                </span>
+              </span>
+            </div>
+            <p id="build-info" class="text-xs leading-snug text-muted"></p>
+          </section>
+
+          <section class="py-5">
+            <h2 class="mb-2 text-[15px] font-semibold">Command</h2>
+            <div class="flex items-start gap-2">
+              <code
+                id="command-preview"
+                class="flex-1 rounded-md border border-line bg-canvas px-2.5 py-2 leading-normal break-all"
+              ></code>
+              <button type="button" id="copy-btn" class="btn btn-sm btn-secondary">Copy</button>
+            </div>
+          </section>
+
+          <section class="pt-5">
+            <h2 class="mb-1 text-[15px] font-semibold">Coverage</h2>
+            <p class="mb-4 text-xs leading-snug text-muted">Merged report from the last run that collected coverage.</p>
+            <a id="coverage-btn" class="btn btn-secondary" href="/coverage/" target="_blank" aria-disabled="true" tabindex="-1">
+              Open coverage report
+            </a>
+          </section>
+        </aside>
+
+        <section class="flex min-h-0 min-w-0 flex-col gap-3 px-6 py-4">
+          <div id="error-banner-wrap" class="is-hidden">
+            <div id="error-banner" class="banner border-fail/25 bg-fail/6 text-[#86000d]" role="alert">
+              <div class="min-w-0 flex-1">
+                <p id="error-banner-title" class="font-semibold">Can't start the run</p>
+                <p id="error-banner-text" class="mt-0.5"></p>
+              </div>
+              <button type="button" id="error-banner-close" class="banner-close" aria-label="Dismiss">×</button>
+            </div>
+          </div>
+
+          <div id="oom-banner-wrap" class="is-hidden">
+            <div id="oom-banner" class="banner border-[#e6c200]/50 bg-[#fff8d6] text-[#5c4a00]" role="alert">
+              <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
+                <p id="oom-banner-title" class="font-semibold">Out of memory</p>
+                <p id="oom-banner-text" class="-mt-1.5"></p>
+                <code id="oom-resize-command" class="break-all select-all"></code>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="oom-jobs-btn" class="btn btn-xs btn-secondary"></button>
+                  <button type="button" id="oom-copy-btn" class="btn btn-xs btn-secondary">Copy command</button>
+                  <button type="button" id="oom-resize-btn" class="btn btn-xs btn-primary">Resize Docker VM</button>
+                  <button type="button" id="oom-stop-btn" class="btn btn-xs btn-primary">Stop Docker VM</button>
+                </div>
+              </div>
+              <button type="button" id="oom-banner-close" class="banner-close" aria-label="Dismiss">×</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-2 flex items-center gap-3">
+              <h2 class="text-[15px] font-semibold">Output</h2>
+              <span id="run-meta" class="text-xs text-muted"></span>
+              <span
+                id="seed-chip"
+                class="is-hidden ml-auto inline-flex items-center gap-1 rounded-full border border-line bg-surface py-0.5 pr-1 pl-2.5 text-xs"
+              >
+                Seed <strong id="seed-chip-value" class="font-mono"></strong>
+                <button type="button" id="reuse-seed-btn" class="btn btn-xs btn-link">Reuse</button>
+              </span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div id="partition-grid" class="flex flex-wrap gap-1"></div>
+              <span id="partition-progress" class="text-xs whitespace-nowrap text-muted"></span>
+            </div>
+          </div>
+
+          <div
+            id="log"
+            class="log min-h-0 flex-1 overflow-auto rounded-lg bg-log py-2.5 font-mono text-xs leading-[1.55] text-log-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            role="log"
+            aria-live="off"
+            tabindex="0"
+          >
+            <div class="p-6 font-sans text-[13px] text-log-muted" id="log-empty">
+              No run yet. Pick the parameters and press <strong>Build + Run</strong>.
+            </div>
+          </div>
+
+          <div id="test-progress" class="test-progress is-hidden flex-none">
+            <span id="test-progress-text" class="text-xs tabular-nums"></span>
+            <div class="mt-1 mb-1.5 h-1 overflow-hidden rounded-xs bg-line">
+              <span id="test-progress-fill" class="test-progress__fill block h-full w-0 bg-accent transition-[width] duration-300"></span>
+            </div>
+            <ul id="current-tests" class="m-0 list-none p-0 font-mono text-[11px] leading-[1.6] [&>li]:truncate"></ul>
+          </div>
+          <div
+            id="waiting-hint"
+            class="is-hidden flex-none rounded border-l-3 border-accent bg-[#e8f2fe] px-2.5 py-1.5 text-xs leading-snug text-ink"
+            role="status"
+          ></div>
+
+          <footer class="flex items-center gap-4">
+            <label class="inline-flex cursor-pointer items-center gap-2 select-none">
+              <input type="checkbox" role="switch" id="autoscroll-switch" class="switch" checked />
+              <span>Auto-scroll</span>
+            </label>
+            <label class="inline-flex cursor-pointer items-center gap-2 select-none">
+              <input type="checkbox" role="switch" id="all-tests-switch" class="switch" />
+              <span>Show every test</span>
+              <span class="info-tip" data-placement="top">
+                <button type="button" class="info-tip__icon" aria-label="About show every test">i</button>
+                <span class="tip" popover="manual" role="tooltip">
+                  Off: the log gets only failing tests (✗); the counter above tracks the rest. On: a line per passing test too, from now on. The downloaded log always has every line.
+                </span>
+              </span>
+            </label>
+            <span id="line-count" class="text-xs text-muted">0 lines</span>
+            <div class="ml-auto flex gap-2">
+              <button type="button" id="clear-btn" class="btn btn-sm btn-tertiary">Clear view</button>
+              <a id="download-btn" class="btn btn-sm btn-secondary" href="/api/log" download="">Download log</a>
+            </div>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

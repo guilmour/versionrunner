@@ -1,0 +1,12 @@
+# Used instead of the app's own .dockerignore (BuildKit reads <Dockerfile>.dockerignore).
+node_modules
+dist
+tmp
+coverage
+coverage_*
+p*-coverage_*
+partition_*.log
+testem.log
+.git
+.DS_Store
+.eslintcache

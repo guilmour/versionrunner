@@ -1,0 +1,53 @@
+{
+  "name": "versionrunner",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Run an Ember app's test suite split in partitions, in Docker (like CI) or on this machine, from a CLI or a browser UI.",
+  "type": "commonjs",
+  "main": "electron/main.js",
+  "bin": {
+    "versionrunner": "bin/versionrunner.js"
+  },
+  "scripts": {
+    "start": "node bin/versionrunner.js ui",
+    "build:css": "tailwindcss -i ui/app.css -o public/app.css --minify",
+    "watch:css": "tailwindcss -i ui/app.css -o public/app.css --watch",
+    "app": "electron .",
+    "build": "npm run build:css && electron-builder --mac"
+  },
+  "engines": {
+    "node": ">= 20.11"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "electron": "^44.5.0",
+    "electron-builder": "^26.15.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "author": "Guilmour Rossi",
+  "build": {
+    "appId": "com.guilst.versionrunner",
+    "productName": "versionrunner",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "bin/**",
+      "lib/**",
+      "public/**",
+      "scripts/**",
+      "docker/**",
+      "projects/**",
+      "electron/**",
+      "package.json"
+    ],
+    "asar": false,
+    "mac": {
+      "target": [
+        "dir"
+      ],
+      "category": "public.app-category.developer-tools",
+      "identity": "-"
+    }
+  }
+}

@@ -1,0 +1,288 @@
+/*
+ * Tailwind source for the UI. `npm run build:css` compiles it to public/app.css
+ * (committed, so the UI works without a build step); `npm run watch:css` while
+ * editing classes in public/index.html or public/app.js.
+ */
+@import 'tailwindcss' source(none);
+
+@source '../public/index.html';
+@source '../public/app.js';
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-canvas: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-line: #d2d2d7;
+  --color-ink: #1d1d1f;
+  --color-muted: #6e6e73;
+  --color-accent: #0071e3;
+  --color-accent-hover: #0077ed;
+  --color-pass: #248a3d;
+  --color-fail: #d70015;
+  --color-fail-hover: #bf0013;
+
+  --color-log: #1c1c1e;
+  --color-log-hover: #2c2c2e;
+  --color-log-gutter: #48484a;
+  --color-log-text: #e5e5ea;
+  --color-log-muted: #8e8e93;
+  --color-log-ok: #30d158;
+  --color-log-err: #ff453a;
+  --color-log-warn: #ffd60a;
+  --color-log-info: #64d2ff;
+  --color-log-step: #bf8cff;
+
+  --animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
+  --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
+
+  @keyframes pulse-soft {
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(340%);
+    }
+  }
+}
+
+/* Toggled from app.js; `!important` so it wins over any display utility. */
+@utility is-hidden {
+  display: none !important;
+}
+
+/* Settings a filtered run ignores. */
+@utility is-inactive {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@layer base {
+  code {
+    @apply font-mono text-xs;
+  }
+}
+
+@layer components {
+  /* ── Buttons ─────────────────────────────────────────────────────────── */
+
+  .btn {
+    @apply inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors select-none;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+    @apply disabled:cursor-not-allowed disabled:opacity-40;
+    @apply aria-disabled:pointer-events-none aria-disabled:opacity-40;
+  }
+
+  .btn-sm {
+    @apply h-7 px-2.5 text-xs;
+  }
+
+  .btn-xs {
+    @apply h-6 px-2 text-xs;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-white not-disabled:hover:bg-accent-hover;
+  }
+
+  .btn-secondary {
+    @apply border-line bg-surface text-ink not-disabled:hover:bg-canvas;
+  }
+
+  .btn-tertiary {
+    @apply bg-transparent text-accent not-disabled:hover:bg-accent/10;
+  }
+
+  .btn-danger {
+    @apply bg-fail text-white not-disabled:hover:bg-fail-hover;
+  }
+
+  .btn-link {
+    @apply h-auto bg-transparent px-1 text-accent not-disabled:hover:underline;
+  }
+
+  .btn.is-loading::before {
+    @apply size-3 animate-spin rounded-full border-2 border-current border-r-transparent content-[''];
+  }
+
+  /* ── Text fields ─────────────────────────────────────────────────────── */
+
+  .input {
+    @apply h-8 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] text-ink outline-none;
+    @apply placeholder:text-muted/80 focus:border-accent focus:ring-3 focus:ring-accent/20;
+  }
+
+  .input-clear {
+    @apply absolute top-1/2 right-2 grid size-4 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-muted/45 text-[11px] leading-none text-white hover:bg-muted;
+    @apply peer-placeholder-shown:hidden;
+  }
+
+  /* ── Switches and checkboxes ─────────────────────────────────────────── */
+
+  .switch {
+    @apply relative h-[18px] w-[30px] shrink-0 cursor-pointer appearance-none rounded-full bg-line transition-colors checked:bg-accent;
+    @apply before:absolute before:top-0.5 before:left-0.5 before:size-[14px] before:rounded-full before:bg-white before:shadow before:transition-transform before:content-[''] checked:before:translate-x-3;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  }
+
+  .checkbox {
+    @apply size-4 cursor-pointer accent-accent;
+  }
+
+  /* ── Status flag ─────────────────────────────────────────────────────── */
+
+  .flag {
+    @apply inline-flex h-6 items-center rounded-full bg-black/6 px-2.5 text-xs font-semibold text-ink/70;
+  }
+
+  .flag[data-color='blue'] {
+    @apply bg-accent/12 text-accent;
+  }
+
+  .flag[data-color='green'] {
+    @apply bg-pass/12 text-pass;
+  }
+
+  .flag[data-color='red'] {
+    @apply bg-fail/12 text-fail;
+  }
+
+  /* ── Info tips ───────────────────────────────────────────────────────── */
+
+  .info-tip__icon {
+    @apply inline-flex size-[15px] shrink-0 cursor-help items-center justify-center rounded-full border border-muted font-[Georgia,serif] text-[10px] font-bold text-muted italic outline-none;
+    @apply hover:border-accent hover:text-accent focus-visible:border-accent focus-visible:text-accent;
+  }
+
+  /* A popover, so it sits in the top layer and the scrolling panel can't clip it;
+   * app.js positions it next to its icon. */
+  .tip {
+    @apply pointer-events-none inset-auto m-0 max-w-xs rounded-lg border-0 bg-ink px-3 py-2 text-xs leading-relaxed font-normal text-white shadow-lg;
+  }
+
+  .tip code {
+    @apply rounded bg-white/15 px-1 text-[11px];
+  }
+
+  /* ── Banners ─────────────────────────────────────────────────────────── */
+
+  .banner {
+    @apply flex items-start gap-3 rounded-lg border px-4 py-3 text-[13px];
+  }
+
+  .banner-close {
+    @apply -mt-0.5 -mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-base leading-none opacity-60 hover:bg-black/5 hover:opacity-100;
+  }
+
+  /* ── Partition grid (cells built in app.js) ──────────────────────────── */
+
+  .partition {
+    @apply inline-flex h-6 w-[30px] cursor-default items-center justify-center rounded-[5px] border border-line bg-surface font-mono text-[11px] text-muted transition-colors;
+  }
+
+  .partition--skipped {
+    @apply border-dashed opacity-35;
+  }
+
+  .partition--queued {
+    @apply text-ink;
+  }
+
+  .partition--running {
+    @apply animate-pulse-soft border-accent text-accent;
+    background: linear-gradient(to top, #c6dffc var(--pct, 0%), #e8f2fe var(--pct, 0%));
+  }
+
+  .partition--passed {
+    @apply border-pass bg-pass text-white;
+  }
+
+  .partition--failed {
+    @apply border-fail bg-fail text-white;
+  }
+
+  .partition--cancelled {
+    @apply border-muted bg-[#e5e5ea] text-muted line-through;
+  }
+
+  /* ── Log (lines built in app.js) ─────────────────────────────────────── */
+
+  .log {
+    counter-reset: line var(--line-offset, 0);
+  }
+
+  .line {
+    @apply flex pr-4 break-words whitespace-pre-wrap hover:bg-log-hover;
+    counter-increment: line;
+  }
+
+  .line::before {
+    @apply shrink-0 grow-0 basis-14 pr-3 text-right text-log-gutter select-none;
+    content: counter(line);
+  }
+
+  .line__time {
+    @apply shrink-0 grow-0 basis-16 pr-3 text-right text-log-muted tabular-nums select-none;
+  }
+
+  .line__time--gap {
+    @apply font-semibold text-log-warn;
+  }
+
+  .line__text {
+    @apply min-w-0 flex-1;
+  }
+
+  .line__action {
+    @apply invisible ml-2 shrink-0 cursor-pointer self-start rounded border border-current bg-transparent px-1.5 text-[11px] text-log-info focus-visible:visible;
+  }
+
+  .line:hover .line__action {
+    @apply visible;
+  }
+
+  .line--cmd {
+    @apply font-semibold text-log-info;
+  }
+
+  .line--step {
+    @apply text-log-step;
+  }
+
+  .line--ok {
+    @apply text-log-ok;
+  }
+
+  .line--warn {
+    @apply text-log-warn;
+  }
+
+  .line--err {
+    @apply text-log-err;
+  }
+
+  .line--dim {
+    @apply text-log-muted;
+  }
+
+  .log__notice {
+    @apply px-4 pt-0.5 pb-2 text-log-muted italic;
+  }
+
+  /* ── Test progress ───────────────────────────────────────────────────── */
+
+  .test-progress--indeterminate .test-progress__fill {
+    @apply animate-indeterminate w-[30%]!;
+  }
+
+  .current-tests__id {
+    @apply text-muted;
+  }
+}
